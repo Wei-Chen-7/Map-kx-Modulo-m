@@ -6,6 +6,7 @@ statement of the paper it implements.
 from __future__ import annotations
 
 from collections import defaultdict
+from functools import lru_cache
 from itertools import product
 from math import ceil, gcd, lcm
 from typing import Dict, List, Tuple
@@ -13,6 +14,20 @@ from typing import Dict, List, Tuple
 from sympy import factorint, n_order
 
 INF = 10**9
+
+# The same few moduli come back for every vertex, so sympy's answers are cached.
+_order = lru_cache(maxsize=4096)(n_order)
+
+
+@lru_cache(maxsize=4096)
+def _factors(M: int) -> Tuple[Tuple[int, int], ...]:
+    """The prime factorization of M as pairs (q, v_q(M))."""
+    return tuple((int(q), int(b)) for q, b in factorint(M).items())
+
+
+def _coprime_factors(n: int, M: int) -> List[Tuple[int, int]]:
+    """The factorization of M1 in ``reduction``: the primes of M not dividing n."""
+    return [(q, b) for q, b in _factors(M) if n % q]
 
 
 def vq(x: int, q: int) -> int:
@@ -53,7 +68,7 @@ def local_length_from_gap(q: int, i: int, n: int) -> int:
     if i == 0:
         return 1
     if (n - 1) % q:
-        return n_order(n, q**i)
+        return _order(n, q**i)
     if q != 2:
         return q**i
     v2 = 1 if n == 1 else vq(n + 1, 2)
@@ -67,7 +82,7 @@ def local_cycle_length(q: int, beta: int, n: int, c: int, v: int) -> int:
 def stabilization_index(n: int, M: int) -> int:
     """t0 = max over q | gcd(n, M) of ceil(v_q(M) / v_q(n)); 0 if gcd = 1."""
     t0 = 0
-    for q, b in factorint(M).items():
+    for q, b in _factors(M):
         if n % q == 0:
             t0 = max(t0, ceil(b / vq(n, q)))
     return t0
@@ -93,7 +108,7 @@ def eventual_cycle_length(n: int, c: int, M: int, v: int) -> int:
     # T^t0(v) = c sigma_t0 + n^t0 v = iota(j) with j = (n^t0 / g) v mod M1
     j = ((n**t0 // g) * v) % M1
     L = 1
-    for q, b in factorint(M1).items():
+    for q, b in _coprime_factors(n, M):
         L = lcm(L, local_cycle_length(q, b, n, c1 % q**b, j % q**b))
     return L
 
@@ -122,7 +137,7 @@ def length_distribution(n: int, c: int, M: int) -> Dict[int, int]:
     if M1 == 1:
         return {1: M}
     locs: List[List[Tuple[int, int]]] = []
-    for q, b in factorint(M1).items():
+    for q, b in _coprime_factors(n, M):
         counts = _local_delta_counts(q, b, n, c1 % q**b)
         locs.append([(local_length_from_gap(q, i, n), cnt) for i, cnt in counts.items()])
     dist: Dict[int, int] = defaultdict(int)
@@ -163,6 +178,6 @@ def smooth_part(n: int, M: int) -> int:
     if n <= 1:
         return M
     B = 1
-    for q in factorint(n - 1):
+    for q, _ in _factors(n - 1):
         B *= q ** vq(M, q) if M % q == 0 else 1
     return B

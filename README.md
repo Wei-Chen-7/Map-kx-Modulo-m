@@ -39,8 +39,8 @@ cycle_multiset(3, 1, 20)      # T(v) = 3v + 1 on Z/20: {2: 2, 4: 4}
 ## Reproduce the paper
 
 ```
-pytest -q                        # all statements and examples (about 40 s)
-python scripts/make_numbers.py   # generated/numbers.tex, generated/table_drift.tex (about 1 min)
+pytest -q                        # all statements and examples (about 15 s)
+python scripts/make_numbers.py   # generated/numbers.tex, generated/table_drift.tex (about 30 s)
 python scripts/make_figures.py   # figures/fig_xp_*.pdf
 python scripts/check_tex.py paper.tex   # labels, citations, hand-typed numbers
 python scripts/sync_paper.py paper_dir  # copy the numbers and figures into the paper, print what changed

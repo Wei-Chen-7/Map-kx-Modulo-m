@@ -2,14 +2,20 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from math import gcd, lcm
-from typing import Dict, List, Tuple
+from typing import Dict, List
 
-from sympy import discrete_log, factorint, n_order, primitive_root, totient
+from sympy import discrete_log, primitive_root, totient
 
 from . import affine
 from .affine import vq
 from .graph import FunctionalGraph, functional_graph
+
+# Every vertex of a graph asks for the same few values, so sympy's answers are cached.
+_totient = lru_cache(maxsize=4096)(totient)
+_primitive_root = lru_cache(maxsize=4096)(primitive_root)
+_discrete_log = lru_cache(maxsize=16384)(discrete_log)
 
 
 def trunc_val(x: int, p: int, a: int) -> int:
@@ -22,7 +28,7 @@ def unit_group(p: int, a: int) -> List[int]:
     """Orders of the cyclic factors of U_{p^a} used for discrete-log coordinates."""
     if p == 2 and a >= 3:
         return [2, 2 ** (a - 2)]
-    return [int(totient(p**a))]
+    return [int(_totient(p**a))]
 
 
 def unit_coords(x: int, p: int, a: int) -> List[int]:
@@ -40,8 +46,8 @@ def unit_coords(x: int, p: int, a: int) -> List[int]:
     if p == 2 and a >= 3:
         s = 0 if x % 4 == 1 else 1
         y = x if s == 0 else (N - x) % N
-        return [s, discrete_log(N, y, 5)]
-    return [discrete_log(N, x, primitive_root(N))]
+        return [s, _discrete_log(N, y, 5)]
+    return [_discrete_log(N, x, _primitive_root(N))]
 
 
 def nth_roots_of_unity(n: int, p: int, b: int) -> int:
@@ -87,7 +93,7 @@ class PowerMap:
     def __post_init__(self):
         if self.m < 2 or self.n < 1:
             raise ValueError("need m >= 2 and n >= 1")
-        self.factors: Dict[int, int] = {int(p): int(a) for p, a in factorint(self.m).items()}
+        self.factors: Dict[int, int] = dict(affine._factors(self.m))
 
     # ---- brute force -------------------------------------------------
     def f(self, x: int) -> int:
@@ -118,7 +124,7 @@ class PowerMap:
             return 1
         if n == 1 and eps == 0:
             # multiplication by the unit k permutes the stratum p^j U_{p^(a-j)}
-            return n_order(k, p ** (a - j))
+            return affine._order(k, p ** (a - j))
         if j >= 1 or eps >= 1:
             return 1  # absorbed into 0
         L = 1
@@ -146,7 +152,7 @@ class PowerMap:
             if n == 1:
                 for s in range(1, a):
                     if (k - 1) % p ** (a - s) == 0:
-                        total += int(totient(p ** (a - s)))
+                        total += int(_totient(p ** (a - s)))
         return total
 
     def fixed_point_count(self) -> int:
