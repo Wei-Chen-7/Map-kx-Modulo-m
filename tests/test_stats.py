@@ -1,6 +1,7 @@
 """Exact statistics against brute force, and the coupling bound."""
 from math import log
 
+import pytest
 from sympy import primerange
 
 from kxn import stats
@@ -15,6 +16,13 @@ def test_exact_distribution_matches_brute_force():
                 continue
             G = PowerMap(k, n, p).unit_graph()
             assert G.length_distribution() == stats.length_distribution(p, n, stats.shift_of(k, p))
+
+
+@pytest.mark.parametrize("k,p", [(3, 10), (3, 4), (3, 15), (2, 1), (3, 3), (10, 5)])
+def test_shift_needs_a_prime_not_dividing_k(k, p):
+    # for composite p the group order is not p - 1, so the distribution would be wrong
+    with pytest.raises(ValueError, match="must be a prime"):
+        stats.shift_of(k, p)
 
 
 def test_coupling_bound_between_multipliers():

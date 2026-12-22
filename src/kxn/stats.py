@@ -12,10 +12,10 @@ from __future__ import annotations
 
 import random
 from math import log
-from typing import Callable, Dict, Iterable, List, Sequence, Tuple
+from typing import Callable, Dict, List, Sequence, Tuple
 
 import numpy as np
-from sympy import discrete_log, legendre_symbol, primerange, primitive_root
+from sympy import discrete_log, isprime, legendre_symbol, primerange, primitive_root
 
 from . import affine
 
@@ -24,6 +24,8 @@ Dist = Tuple[np.ndarray, np.ndarray]  # sorted support, weights summing to 1
 
 def shift_of(k: int, p: int) -> int:
     """c = ind_g(k) modulo p - 1 for the least primitive root g."""
+    if not isprime(p) or k % p == 0:
+        raise ValueError(f"p must be a prime that does not divide k, got k = {k}, p = {p}")
     return discrete_log(p, k % p, primitive_root(p))
 
 

@@ -33,7 +33,10 @@ def main(argv=None) -> int:
     elif a.cmd == "dot":
         print(to_dot(PowerMap(a.k, a.n, a.m).graph(), name=f"G_{a.k}_{a.n}_{a.m}"))
     elif a.cmd == "xp":
-        c = stats.shift_of(a.k, a.p)
+        try:
+            c = stats.shift_of(a.k, a.p)
+        except ValueError as e:
+            ap.error(str(e))
         dist = stats.length_distribution(a.p, a.n, c)
         m = stats.moments(stats.x_distribution(a.p, a.n, c))
         print(f"p = {a.p}, T(v) = {a.n} v + {c} on Z/{a.p - 1}")
